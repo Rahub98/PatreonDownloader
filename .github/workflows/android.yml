@@ -1,39 +1,14 @@
 
-name: Android APK Build
-
-on:
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '9.0.x'
-
-      - name: Check repository
+      - name: Find and upload APK
+        if: always()
         run: |
-          echo "Repository downloaded successfully"
-          find . -maxdepth 3 -type f | head -100
-          dotnet --info
+          echo "Searching for APK files..."
+          find PatreonDownloader.Android -type f -name "*.apk" -print
 
-      - name: Upload project files
+      - name: Upload APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: source-check
-          path: .
-          if-no-files-found: error
+          name: PatreonDownloader-Android
+          path: PatreonDownloader.Android/**/*.apk
+          if-no-files-found: warn
