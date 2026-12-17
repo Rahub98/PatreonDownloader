@@ -1,5 +1,4 @@
-
-name: Android APK Build
+name: PatreonDownloader Android APK
 
 on:
   workflow_dispatch:
@@ -9,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -25,15 +24,22 @@ jobs:
         with:
           dotnet-version: '9.0.x'
 
-      - name: Check repository
-        run: |
-          echo "Repository downloaded successfully"
-          find . -maxdepth 3 -type f | head -100
-          dotnet --info
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Upload project files
+      - name: Install Android workload
+        run: dotnet workload install android
+
+      - name: Build APK
+        run: |
+          dotnet publish PatreonDownloader.Android/PatreonDownloader.Android.csproj \
+            -f net9.0-android \
+            -c Release \
+            -p:AndroidPackageFormat=apk
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: source-check
-          path: .
+          name: PatreonDownloader-Android
+          path: PatreonDownloader.Android/bin/Release/net9.0-android/**/*.apk
           if-no-files-found: error
