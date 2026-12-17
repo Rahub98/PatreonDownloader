@@ -1,14 +1,62 @@
 
-      - name: Find and upload APK
-        if: always()
+name: PatreonDownloader Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Install Android SDK packages
         run: |
-          echo "Searching for APK files..."
-          find PatreonDownloader.Android -type f -name "*.apk" -print
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Install .NET Android workload
+        run: dotnet workload install android
+
+      - name: Build APK
+        run: |
+          dotnet publish PatreonDownloader.Android/PatreonDownloader.Android.csproj \
+            -f net9.0-android \
+            -c Release \
+            -p:AndroidPackageFormat=apk
+
+      - name: Collect APK
+        run: |
+          mkdir -p artifacts
+          find PatreonDownloader.Android -type f -name "*.apk" -exec cp {} artifacts/ \;
+          ls -lh artifacts
+          test -n "$(find artifacts -name '*.apk')"
 
       - name: Upload APK
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: PatreonDownloader-Android
-          path: PatreonDownloader.Android/**/*.apk
-          if-no-files-found: warn
+          path: artifacts/*.apk
+          if-no-files-found: error
